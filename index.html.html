@@ -1,0 +1,807 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WHO WANTS TO SCHOLAR? — 20 Player Edition</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Syne:wght@700;800&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --gold:#FFD700;--gold2:#FFA500;--hot:#FF2D78;--cyan:#00F5FF;
+  --green:#00FF88;--red:#FF3355;--purple:#B44FFF;
+  --bg:#06000F;--panel:rgba(12,4,32,0.95);--border:rgba(255,215,0,0.18);
+  --white:#FFF5E4;--muted:rgba(255,245,228,0.45);
+}
+html,body{width:100%;min-height:100%;background:var(--bg);font-family:'DM Sans',sans-serif;color:var(--white);overflow-x:hidden;}
+
+/* SCANLINES */
+body::before{content:'';position:fixed;inset:0;background:repeating-linear-gradient(0deg,transparent,transparent 3px,rgba(0,0,0,0.06) 3px,rgba(0,0,0,0.06) 4px);pointer-events:none;z-index:9999;}
+
+/* STARS */
+#stars{position:fixed;inset:0;pointer-events:none;z-index:0;}
+.star{position:absolute;border-radius:50%;animation:tw var(--d) var(--dl) infinite alternate;}
+@keyframes tw{0%{opacity:.05}100%{opacity:.9}}
+
+/* ══════════════════════════════
+   SETUP SCREEN
+══════════════════════════════ */
+#screen-setup{position:relative;z-index:10;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:30px 16px;text-align:center;}
+.logo{font-family:'Bebas Neue',sans-serif;font-size:clamp(2.8rem,8vw,6rem);line-height:1;background:linear-gradient(180deg,#fff8d0,var(--gold),var(--gold2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;filter:drop-shadow(0 0 30px rgba(255,215,0,0.45));letter-spacing:.02em;}
+.logo-sub{font-family:'Bebas Neue',sans-serif;font-size:clamp(1rem,3vw,2rem);letter-spacing:.3em;color:var(--cyan);text-shadow:0 0 20px var(--cyan);margin:8px 0 4px;}
+.logo-tag{font-size:.85rem;color:var(--muted);letter-spacing:.1em;margin-bottom:36px;}
+
+.setup-box{background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:32px;max-width:680px;width:100%;}
+.setup-title{font-family:'Syne',sans-serif;font-size:1.1rem;color:var(--gold);margin-bottom:20px;letter-spacing:.05em;}
+.player-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px;margin-bottom:24px;}
+.player-input{background:rgba(0,0,0,0.4);border:1.5px solid rgba(255,215,0,0.2);border-radius:8px;padding:8px 10px;color:var(--white);font-family:'DM Sans',sans-serif;font-size:.85rem;width:100%;outline:none;transition:border-color .2s;}
+.player-input:focus{border-color:var(--gold);}
+.player-num{font-size:.65rem;color:var(--muted);margin-bottom:4px;letter-spacing:.05em;}
+
+.btn-big{font-family:'Bebas Neue',sans-serif;font-size:1.8rem;letter-spacing:.15em;padding:16px 56px;border:2px solid var(--gold);border-radius:6px;background:linear-gradient(135deg,rgba(255,215,0,0.12),rgba(255,165,0,0.22));color:var(--gold);cursor:pointer;transition:all .25s;}
+.btn-big:hover{transform:scale(1.04);box-shadow:0 0 40px rgba(255,215,0,0.35);}
+
+/* ══════════════════════════════
+   GAME SCREEN
+══════════════════════════════ */
+#screen-game{display:none;position:relative;z-index:10;min-height:100vh;flex-direction:column;}
+
+/* TOP BAR */
+.topbar{display:flex;align-items:center;justify-content:space-between;padding:10px 20px;background:rgba(6,0,15,.9);border-bottom:1px solid var(--border);backdrop-filter:blur(8px);flex-wrap:wrap;gap:8px;position:sticky;top:0;z-index:100;}
+.tb-logo{font-family:'Bebas Neue',sans-serif;font-size:1.2rem;letter-spacing:.08em;color:var(--gold);}
+.tb-round{font-family:'Syne',sans-serif;font-size:.8rem;color:var(--cyan);background:rgba(0,245,255,.08);border:1px solid rgba(0,245,255,.2);padding:4px 12px;border-radius:20px;}
+.tb-q{font-size:.8rem;color:var(--muted);}
+
+/* MAIN LAYOUT */
+.game-layout{display:grid;grid-template-columns:1fr 300px;gap:0;flex:1;}
+@media(max-width:860px){.game-layout{grid-template-columns:1fr;}}
+
+/* QUESTION STAGE */
+.stage{padding:24px;display:flex;flex-direction:column;}
+.q-timer-row{display:flex;align-items:center;gap:14px;margin-bottom:20px;}
+.timer-ring{position:relative;width:60px;height:60px;flex-shrink:0;}
+.timer-ring svg{transform:rotate(-90deg);}
+.timer-ring circle{fill:none;stroke-width:4;}
+.timer-bg{stroke:rgba(255,215,0,.1);}
+.timer-fg{stroke:var(--gold);stroke-linecap:round;transition:stroke-dashoffset .9s linear,stroke .5s;}
+.timer-num{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:'Bebas Neue',sans-serif;font-size:1.3rem;color:var(--gold);}
+.q-meta{flex:1;}
+.q-round-label{font-size:.7rem;letter-spacing:.12em;text-transform:uppercase;color:var(--cyan);margin-bottom:4px;}
+.q-progress{height:3px;background:rgba(255,215,0,.1);border-radius:999px;overflow:hidden;}
+.q-progress-fill{height:100%;background:linear-gradient(90deg,var(--gold),var(--gold2));transition:width .5s;}
+
+.q-card{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:28px;margin-bottom:20px;min-height:120px;display:flex;align-items:center;justify-content:center;}
+.q-cat-tag{font-size:.7rem;letter-spacing:.1em;text-transform:uppercase;color:var(--cyan);margin-bottom:10px;text-align:center;}
+.q-text{font-family:'Syne',sans-serif;font-size:clamp(1rem,2.5vw,1.3rem);text-align:center;line-height:1.5;color:#fff;}
+
+.options-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:20px;}
+@media(max-width:560px){.options-grid{grid-template-columns:1fr;}}
+.opt{padding:14px 16px;border-radius:8px;border:2px solid rgba(255,215,0,.2);background:rgba(5,0,18,.7);color:var(--white);font-family:'DM Sans',sans-serif;font-size:.9rem;text-align:left;cursor:pointer;transition:all .2s;display:flex;align-items:flex-start;gap:10px;line-height:1.4;}
+.opt-ltr{min-width:26px;height:26px;border-radius:50%;border:1.5px solid rgba(255,215,0,.4);display:flex;align-items:center;justify-content:center;font-size:.75rem;font-weight:700;color:var(--gold);flex-shrink:0;margin-top:1px;}
+.opt:hover:not(:disabled){border-color:var(--gold);background:rgba(255,215,0,.08);transform:translateY(-2px);}
+.opt.correct{border-color:var(--green);background:rgba(0,255,136,.1);color:var(--green);}
+.opt.wrong{border-color:var(--red);background:rgba(255,51,85,.1);color:var(--red);}
+.opt:disabled{cursor:default;}
+
+.stage-btn{font-family:'Bebas Neue',sans-serif;font-size:1.4rem;letter-spacing:.12em;padding:13px 36px;border-radius:6px;cursor:pointer;transition:all .25s;border:2px solid;}
+.btn-reveal{border-color:var(--gold);color:var(--gold);background:rgba(255,215,0,.08);}
+.btn-reveal:hover{background:rgba(255,215,0,.2);}
+.btn-next{border-color:var(--cyan);color:var(--cyan);background:rgba(0,245,255,.06);}
+.btn-next:hover{background:rgba(0,245,255,.18);}
+.btn-row{display:flex;gap:10px;flex-wrap:wrap;}
+
+/* ANSWER PHASE — PLAYER BUZZER GRID */
+.buzzer-section{margin-top:8px;}
+.buzzer-label{font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:10px;}
+.buzzer-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px;}
+.buzzer{
+  padding:10px 8px;border-radius:8px;border:2px solid rgba(255,255,255,.1);
+  background:rgba(10,0,28,.7);cursor:pointer;transition:all .2s;text-align:center;
+  font-family:'DM Sans',sans-serif;font-size:.78rem;font-weight:600;
+  display:flex;flex-direction:column;align-items:center;gap:4px;
+  position:relative;overflow:hidden;
+}
+.buzzer:hover:not(.locked):not(.out){border-color:rgba(255,215,0,.5);background:rgba(255,215,0,.06);}
+.buzzer.answered-correct{border-color:var(--green);background:rgba(0,255,136,.12);color:var(--green);}
+.buzzer.answered-wrong{border-color:var(--red);background:rgba(255,51,85,.1);color:var(--red);}
+.buzzer.locked{opacity:.4;cursor:not-allowed;}
+.buzzer.out{opacity:.2;cursor:not-allowed;text-decoration:line-through;}
+.buzzer.streak-fire::after{content:'🔥';position:absolute;top:2px;right:4px;font-size:.7rem;}
+.buzzer-name{font-size:.78rem;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100px;}
+.buzzer-pts{font-size:.7rem;color:var(--gold);font-family:'Bebas Neue',sans-serif;letter-spacing:.05em;}
+.buzzer-streak{font-size:.6rem;color:var(--hot2);}
+.buzzer-status{font-size:.65rem;margin-top:2px;}
+
+/* RIGHT PANEL — LEADERBOARD */
+.leaderboard{background:rgba(8,0,20,.95);border-left:1px solid var(--border);padding:16px;overflow-y:auto;max-height:calc(100vh - 60px);position:sticky;top:60px;}
+@media(max-width:860px){.leaderboard{border-left:none;border-top:1px solid var(--border);max-height:none;position:static;}}
+.lb-title{font-family:'Bebas Neue',sans-serif;font-size:1.1rem;letter-spacing:.15em;color:var(--gold);margin-bottom:14px;text-align:center;}
+.lb-row{display:flex;align-items:center;gap:8px;padding:7px 8px;border-radius:7px;margin-bottom:5px;transition:all .3s;font-size:.82rem;}
+.lb-row.lb-top1{background:linear-gradient(90deg,rgba(255,215,0,.18),transparent);border:1px solid rgba(255,215,0,.3);}
+.lb-row.lb-top2{background:rgba(192,192,192,.07);border:1px solid rgba(192,192,192,.2);}
+.lb-row.lb-top3{background:rgba(205,127,50,.07);border:1px solid rgba(205,127,50,.2);}
+.lb-row.lb-out{opacity:.25;}
+.lb-rank{font-family:'Bebas Neue',sans-serif;font-size:.9rem;width:22px;text-align:center;color:var(--muted);}
+.lb-rank.gold{color:var(--gold);}
+.lb-rank.silver{color:#C0C0C0;}
+.lb-rank.bronze{color:#CD7F32;}
+.lb-name{flex:1;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.lb-score{font-family:'Bebas Neue',sans-serif;font-size:1rem;color:var(--gold);letter-spacing:.03em;}
+.lb-streak-icon{font-size:.75rem;}
+.lb-change{font-size:.65rem;color:var(--green);animation:fadeUp .6s ease-out forwards;}
+@keyframes fadeUp{0%{opacity:1;transform:translateY(0)}100%{opacity:0;transform:translateY(-14px)}}
+.lb-eliminated-tag{font-size:.6rem;color:var(--red);background:rgba(255,51,85,.15);padding:1px 6px;border-radius:3px;}
+
+/* ══════════════════════════════
+   OVERLAY SYSTEM
+══════════════════════════════ */
+.overlay{position:fixed;inset:0;z-index:500;display:flex;align-items:center;justify-content:center;background:rgba(0,0,8,.88);backdrop-filter:blur(6px);}
+.ov-box{background:linear-gradient(135deg,#090020,#0c0030);border:2px solid var(--gold);border-radius:16px;padding:36px 40px;text-align:center;max-width:600px;width:92%;box-shadow:0 0 80px rgba(255,215,0,.15);animation:popIn .4s cubic-bezier(.34,1.56,.64,1);}
+@keyframes popIn{from{transform:scale(.6);opacity:0}to{transform:scale(1);opacity:1}}
+.ov-title{font-family:'Bebas Neue',sans-serif;font-size:2.2rem;letter-spacing:.08em;color:var(--gold);}
+.ov-body{font-size:.95rem;color:var(--muted);margin:10px 0 22px;line-height:1.6;}
+.ov-btn{font-family:'Bebas Neue',sans-serif;font-size:1.3rem;letter-spacing:.12em;padding:12px 38px;border:2px solid var(--gold);border-radius:5px;background:rgba(255,215,0,.1);color:var(--gold);cursor:pointer;transition:all .25s;margin:5px;}
+.ov-btn:hover{background:rgba(255,215,0,.25);transform:scale(1.03);}
+.ov-btn.danger{border-color:var(--red);color:var(--red);background:rgba(255,51,85,.06);}
+.ov-player-choice{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;max-height:320px;overflow-y:auto;padding:4px;}
+.ov-player-pick{padding:12px 8px;border-radius:8px;border:2px solid rgba(255,255,255,.1);background:rgba(255,255,255,.03);cursor:pointer;font-size:.85rem;font-weight:600;transition:all .2s;text-align:center;}
+.ov-player-pick:hover:not(.pick-out){border-color:var(--cyan);background:rgba(0,245,255,.08);}
+.ov-player-pick.pick-out{opacity:.2;cursor:not-allowed;text-decoration:line-through;}
+.ov-player-pick .pp-score{font-size:.7rem;color:var(--gold);margin-top:3px;}
+
+/* ANSWER PICK OVERLAY */
+.answer-pick-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:16px 0;}
+.ap-btn{padding:13px 14px;border-radius:8px;border:2px solid rgba(255,215,0,.25);background:rgba(5,0,20,.8);color:var(--white);font-size:.88rem;font-weight:600;cursor:pointer;text-align:left;display:flex;gap:8px;align-items:flex-start;line-height:1.35;transition:all .2s;}
+.ap-ltr{min-width:24px;height:24px;border-radius:50%;border:1.5px solid var(--gold);display:flex;align-items:center;justify-content:center;font-size:.72rem;color:var(--gold);flex-shrink:0;}
+.ap-btn:hover{border-color:var(--gold);background:rgba(255,215,0,.1);}
+
+/* ROUND TRANSITION */
+.round-splash{position:fixed;inset:0;z-index:600;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(ellipse at center,#1a004a,#06000F);text-align:center;}
+.rs-round{font-family:'Bebas Neue',sans-serif;font-size:clamp(1rem,4vw,1.5rem);letter-spacing:.3em;color:var(--cyan);text-shadow:0 0 20px var(--cyan);margin-bottom:8px;}
+.rs-title{font-family:'Bebas Neue',sans-serif;font-size:clamp(2.5rem,8vw,5rem);background:linear-gradient(180deg,#fff,var(--gold));-webkit-background-clip:text;-webkit-text-fill-color:transparent;letter-spacing:.04em;margin-bottom:12px;}
+.rs-sub{font-size:1rem;color:var(--muted);max-width:400px;}
+.rs-elim{margin-top:20px;display:flex;flex-direction:column;gap:6px;align-items:center;}
+.rs-elim-tag{font-size:.82rem;color:var(--red);background:rgba(255,51,85,.12);border:1px solid rgba(255,51,85,.3);padding:5px 16px;border-radius:20px;animation:popIn .4s both;}
+
+/* FINAL SCREEN */
+#screen-final{display:none;position:relative;z-index:10;min-height:100vh;align-items:center;justify-content:center;padding:40px 20px;text-align:center;flex-direction:column;}
+.final-crown{font-size:5rem;animation:spin 3s linear infinite;}
+@keyframes spin{0%,100%{transform:rotate(-5deg)}50%{transform:rotate(5deg)}}
+.final-winner{font-family:'Bebas Neue',sans-serif;font-size:clamp(2rem,6vw,4rem);background:linear-gradient(135deg,var(--gold),var(--hot),var(--cyan));-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin:10px 0;}
+.final-podium{display:flex;justify-content:center;align-items:flex-end;gap:12px;margin:28px 0;}
+.podium-slot{border-radius:10px 10px 0 0;display:flex;flex-direction:column;align-items:center;padding:14px 18px;}
+.p1{background:linear-gradient(180deg,rgba(255,215,0,.25),rgba(255,215,0,.08));border:2px solid var(--gold);min-width:120px;height:160px;justify-content:flex-end;}
+.p2{background:rgba(192,192,192,.1);border:2px solid rgba(192,192,192,.4);min-width:100px;height:120px;justify-content:flex-end;}
+.p3{background:rgba(205,127,50,.08);border:2px solid rgba(205,127,50,.4);min-width:100px;height:90px;justify-content:flex-end;}
+.podium-rank{font-family:'Bebas Neue',sans-serif;font-size:1.6rem;}
+.podium-name{font-weight:700;font-size:.9rem;margin-top:6px;}
+.podium-score{font-family:'Bebas Neue',sans-serif;font-size:1.1rem;color:var(--gold);}
+
+/* TOAST */
+#toast{position:fixed;top:16px;left:50%;transform:translateX(-50%) translateY(-80px);background:rgba(10,0,25,.96);border:1px solid var(--gold);border-radius:8px;padding:10px 22px;font-weight:700;font-size:.85rem;z-index:999;transition:transform .35s cubic-bezier(.34,1.56,.64,1);color:var(--gold);text-align:center;max-width:90vw;white-space:nowrap;}
+#toast.show{transform:translateX(-50%) translateY(0);}
+
+/* CONFETTI */
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg);opacity:0}}
+</style>
+</head>
+<body>
+
+<div id="stars"></div>
+
+<!-- ══════════════════════════════════════════════
+     SETUP SCREEN
+══════════════════════════════════════════════ -->
+<div id="screen-setup">
+  <div class="logo">WHO WANTS TO<br>SCHOLAR?</div>
+  <div class="logo-sub">✦ 20 PLAYER EDITION ✦</div>
+  <div class="logo-tag">Enter player names — then let the chaos begin</div>
+
+  <div class="setup-box">
+    <div class="setup-title">👥 ENTER YOUR 20 PLAYERS</div>
+    <div class="player-grid" id="player-grid"></div>
+    <button class="btn-big" onclick="startGame()">▶ START THE SHOW</button>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════
+     GAME SCREEN
+══════════════════════════════════════════════ -->
+<div id="screen-game">
+  <div class="topbar">
+    <div class="tb-logo">✦ WHO WANTS TO SCHOLAR?</div>
+    <div class="tb-round" id="tb-round">ROUND 1</div>
+    <div class="tb-q" id="tb-q">Question 1 of 15</div>
+  </div>
+
+  <div class="game-layout">
+    <!-- STAGE -->
+    <div class="stage" id="stage">
+      <div class="q-timer-row">
+        <div class="timer-ring">
+          <svg width="60" height="60" viewBox="0 0 60 60">
+            <circle class="timer-bg" cx="30" cy="30" r="26" stroke-dasharray="163.4" stroke-dashoffset="0"/>
+            <circle class="timer-fg" id="timer-arc" cx="30" cy="30" r="26" stroke-dasharray="163.4" stroke-dashoffset="0"/>
+          </svg>
+          <div class="timer-num" id="timer-num">20</div>
+        </div>
+        <div class="q-meta">
+          <div class="q-round-label" id="q-round-label">ROUND 1 — SCHOLAR QUALIFIER</div>
+          <div class="q-progress"><div class="q-progress-fill" id="q-prog-fill" style="width:0%"></div></div>
+        </div>
+      </div>
+
+      <div class="q-card">
+        <div style="width:100%">
+          <div class="q-cat-tag" id="q-cat"></div>
+          <div class="q-text" id="q-text">Loading question...</div>
+        </div>
+      </div>
+
+      <div class="options-grid" id="options-grid"></div>
+      <div id="reveal-box" style="display:none;margin-bottom:14px;padding:12px 16px;background:rgba(0,255,136,.06);border:1px solid rgba(0,255,136,.25);border-radius:8px;font-size:.85rem;color:rgba(0,255,136,.85);line-height:1.5;"></div>
+
+      <div class="btn-row" id="btn-row">
+        <button class="stage-btn btn-reveal" id="btn-reveal" onclick="revealAnswer()">REVEAL ANSWER</button>
+      </div>
+
+      <div class="buzzer-section" style="margin-top:18px;">
+        <div class="buzzer-label">🎯 PLAYERS — SELECT WHO ANSWERED CORRECTLY</div>
+        <div class="buzzer-grid" id="buzzer-grid"></div>
+      </div>
+    </div>
+
+    <!-- LEADERBOARD -->
+    <div class="leaderboard">
+      <div class="lb-title">🏆 LEADERBOARD</div>
+      <div id="lb-list"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════
+     FINAL SCREEN
+══════════════════════════════════════════════ -->
+<div id="screen-final" style="display:none;flex-direction:column;">
+  <div class="final-crown">👑</div>
+  <div style="font-family:'DM Sans';font-size:1rem;color:var(--muted);margin-bottom:6px;">FEMINIST SCHOLAR SUPREME</div>
+  <div class="final-winner" id="final-winner-name">Player Name</div>
+  <div style="font-size:.9rem;color:var(--muted);margin-bottom:28px;" id="final-winner-score"></div>
+  <div class="final-podium" id="final-podium"></div>
+  <button class="ov-btn" style="margin-top:20px" onclick="location.reload()">🔄 PLAY AGAIN</button>
+</div>
+
+<!-- OVERLAYS -->
+<!-- Player answer overlay -->
+<div class="overlay" id="ov-player" style="display:none">
+  <div class="ov-box">
+    <div class="ov-title" id="ov-p-title">PLAYER'S ANSWER</div>
+    <div class="ov-body" id="ov-p-name"></div>
+    <div class="answer-pick-grid" id="ov-answer-grid"></div>
+    <button class="ov-btn danger" onclick="closeOv('ov-player')" style="font-size:1rem;padding:8px 20px">✕ CANCEL</button>
+  </div>
+</div>
+
+<!-- Round splash -->
+<div id="round-splash" style="display:none;" class="round-splash">
+  <div class="rs-round" id="rs-round-label">ROUND 2</div>
+  <div class="rs-title" id="rs-title">SUDDEN DEATH</div>
+  <div class="rs-sub" id="rs-sub"></div>
+  <div class="rs-elim" id="rs-elim"></div>
+  <button class="ov-btn" style="margin-top:28px" onclick="dismissSplash()">LET'S GO →</button>
+</div>
+
+<!-- Toast -->
+<div id="toast"></div>
+
+<script>
+// ══════════════════════════════════════════════
+//  QUESTION DATA
+// ══════════════════════════════════════════════
+const ALL_QUESTIONS = [
+  {cat:"Core Concepts",q:"What is feminism?",correct:"A political and social movement advocating for equal rights and opportunities for all genders, challenging systemic patriarchy.",wrong:["A movement exclusively focused on women's voting rights","A belief that women are superior to men","A legal doctrine requiring equal pay in all countries"]},
+  {cat:"Core Concepts",q:"When did the FIRST wave of feminism occur?",correct:"~1840s–1920s; focused on legal rights, especially suffrage and property rights.",wrong:["1960s–1980s; focused on workplace equality","1990s–2000s; embraced intersectionality","1780s–1820s; focused on religious freedom"]},
+  {cat:"Core Concepts",q:"When did the SECOND wave of feminism occur?",correct:"1960s–1980s; expanded to workplace equality, reproductive rights, and sexuality.",wrong:["1840s–1920s; focused on suffrage","1990s–2000s; focused on online activism","1920s–1940s; focused on labor union organizing"]},
+  {cat:"Core Concepts",q:"Who famously theorized the PUBLIC SPHERE?",correct:"Jürgen Habermas, in The Structural Transformation of the Public Sphere (1962/1989).",wrong:["Michel Foucault, in Discipline and Punish","Hannah Arendt, in The Human Condition","Walter Lippmann, in Public Opinion"]},
+  {cat:"Core Concepts",q:"What are COUNTERPUBLICS?",correct:"Parallel discursive arenas created by subordinated groups excluded from the dominant public sphere (Nancy Fraser).",wrong:["Government agencies that monitor public opinion","Secret societies formed to overthrow governments","Online forums created by corporations for consumer feedback"]},
+  {cat:"Movement Studies",q:"Who offered a LEADER-CENTERED approach to movement studies?",correct:"Leland Griffin, who focused on the rhetoric of identifiable leaders.",wrong:["Herbert Simons","Charles J. Stewart","Karlyn Kohrs Campbell"]},
+  {cat:"Movement Studies",q:"Whose account of movement studies privileged the PERSPECTIVE OF THE CRITIC?",correct:"Herbert Simons, who framed movement rhetoric in terms of strategic persuasion.",wrong:["Leland Griffin","Charles J. Stewart","Susan Zaeske"]},
+  {cat:"Movement Studies",q:"Who argued a social movement is 'a progression of human behavior understood in TEMPORAL as well as SPATIAL terms'?",correct:"Charles J. Stewart (with Smith & Denton).",wrong:["Herbert Simons","Jürgen Habermas","Karlyn Kohrs Campbell"]},
+  {cat:"Zaeske",q:"How did white abolitionist women BYPASS SUFFRAGE to enter political discourse? (Zaeske)",correct:"They used the congressional petition — a constitutional right not denied to women — making voices heard in Congress without claiming formal suffrage.",wrong:["They ran for local office under assumed male names","They published anonymous pamphlets attributed to male authors","They gained access through church leadership positions"]},
+  {cat:"Zaeske",q:"What is STRATEGIC ESSENTIALISM in the context of abolition petitions?",correct:"Women temporarily embraced essentialized 'womanhood'—maternal morality, purity—to claim the right to speak on slavery, using constraining norms as a platform.",wrong:["Women denied having any gender to claim universal citizenship","Women argued biological differences made them superior lawmakers","Women rejected all gender categories as socially constructed fictions"]},
+  {cat:"Zaeske",q:"How does Zaeske move BEYOND LEADER-CENTERED movement studies?",correct:"She recovers the collective labor of thousands of ordinary women who signed petitions, centering grassroots participants rather than elite spokespeople.",wrong:["She focuses exclusively on Elizabeth Cady Stanton's oratory","She argues leaders are the only true agents of change","She ignores petitions and focuses only on published speeches"]},
+  {cat:"Core Concepts",q:"What is REPUBLICAN MOTHERHOOD? (Linda Kerber)",correct:"The post-Revolutionary ideology assigning women the civic role of raising virtuous, patriotic citizens — political function without political rights.",wrong:["A policy requiring women to serve in the military","A law giving property rights to mothers of soldiers","An argument that women were biologically suited to govern"]},
+  {cat:"Core Concepts",q:"What is a PROMISCUOUS AUDIENCE?",correct:"A mixed-gender, mixed-race audience considered improper for women to address in the 19th century. Speaking to one was itself a radical rhetorical act.",wrong:["An audience that paid admission to enter a speech hall","A group of listeners who heckled or interrupted speakers","An audience composed entirely of anonymous strangers online"]},
+  {cat:"Core Concepts",q:"What is the JEREMIAD as a rhetorical form?",correct:"A prophetic discourse calling a community to repentance for straying from its moral covenant, warning of punishment, and promising redemption.",wrong:["A legal brief arguing for constitutional amendments","A form of poetry celebrating national military victories","A satirical essay mocking the hypocrisy of political leaders"]},
+  {cat:"Core Concepts",q:"What are TERMINISTIC SCREENS (Kenneth Burke)?",correct:"Language filters reality — the terms we use highlight some aspects while hiding others, shaping what we can perceive and think.",wrong:["Literal screens used in cinema to project film","Legal barriers preventing women from entering courtrooms","Censorship systems used by 19th-century publishers"]},
+  {cat:"Key Figures",q:"Who was MARIA STEWART?",correct:"The first American-born woman to lecture publicly to mixed-gender audiences (1832–33); an African American abolitionist who used the jeremiad.",wrong:["A Confederate spy who later became a suffragist","The first woman elected to the U.S. Senate in 1920","A British philosopher who coined the term 'public sphere'"]},
+  {cat:"Key Figures",q:"Who was SOJOURNER TRUTH?",correct:"An escaped enslaved woman who became a leading abolitionist and women's rights advocate, best known for the 'Ain't I a Woman?' speech (1851).",wrong:["A free-born Black journalist who exposed lynching","A Southern plantation owner who freed her slaves","A European-American suffragist who founded the NAACP"]},
+  {cat:"Key Figures",q:"What did historian NELL PAINTER argue about Sojourner Truth?",correct:"The historical Truth was complex and repeatedly transformed into a symbol shaped by others' needs — including a speech transcribed in dialect she didn't use.",wrong:["Truth deliberately cultivated her own mythological status","There is no gap — Truth was exactly as history records her","Truth's symbol is more historically accurate than her biography"]},
+  {cat:"Key Figures",q:"Who was FRANCES ELLEN WATKINS HARPER?",correct:"A free Black poet, abolitionist, suffragist, and prolific 19th-century author; her 1866 speech 'We Are All Bound Up Together' is foundational.",wrong:["A white Southern abolitionist who freed 400 enslaved people","The first woman to argue before the U.S. Supreme Court","A British novelist who wrote anti-slavery fiction under a pen name"]},
+  {cat:"Key Figures",q:"What does 'WE ARE ALL BOUND UP TOGETHER' (Harper) mean?",correct:"The fates of Black people and white women are interconnected — oppression of any group weakens all, and justice must be intersectional.",wrong:["Women of all races should vote as a single unified bloc","The abolition movement should focus only on legal freedom","Suffering is universal and therefore all causes are equally urgent"]},
+  {cat:"Key Figures",q:"Who was ELIZABETH CADY STANTON?",correct:"Co-organizer of Seneca Falls (1848) and drafter of the Declaration of Sentiments; later became increasingly racist, opposing the 15th Amendment.",wrong:["The first African American woman to earn a law degree","A British suffragist who chained herself to Parliament","The founder of the Women's Christian Temperance Union"]},
+  {cat:"Key Figures",q:"Who was MARY CHURCH TERRELL?",correct:"An African American activist, educator, and co-founder of the NAACP who delivered speeches in multiple languages at international conferences.",wrong:["A working-class labor organizer who founded the first women's union","An enslaved woman who escaped via the Underground Railroad","The first woman to serve as U.S. Secretary of Labor"]},
+  {cat:"Key Figures",q:"Who was IDA B. WELLS?",correct:"A journalist and anti-lynching crusader who used investigative journalism to expose racial terrorism, co-founded the NAACP, and was marginalized by white suffragists.",wrong:["A plantation abolitionist who secretly published anti-slavery newspapers","The author of The Feminine Mystique","A Reconstruction-era politician who served in the Tennessee legislature"]},
+  {cat:"Key Figures",q:"Who were SARAH and ANGELINA GRIMKÉ?",correct:"Southern-born sisters who became leading abolitionists, broke taboos by speaking to promiscuous audiences, and wrote early feminist texts.",wrong:["Twin poets who translated European feminist texts into English","Mother and daughter who co-founded the Women's Christian Temperance Union","Free Black women who organized the first women's rights convention in Philadelphia"]},
+  {cat:"History",q:"What are the 4 cardinal virtues of TRUE WOMANHOOD? (Barbara Welter)",correct:"Piety, Purity, Submissiveness, and Domesticity — an ideology confining middle-class white women and excluding others.",wrong:["Courage, Chastity, Obedience, and Patriotism","Intelligence, Beauty, Thrift, and Loyalty","Faith, Hope, Charity, and Silence"]},
+  {cat:"History",q:"What famous document is the DECLARATION OF SENTIMENTS modeled after?",correct:"The Declaration of Independence (1776). Stanton strategically mimicked its structure to hold America accountable to its own founding principles.",wrong:["The Magna Carta (1215)","The French Declaration of the Rights of Man (1789)","The U.S. Constitution's Bill of Rights (1791)"]},
+  {cat:"History",q:"Is it possible to draw a STRAIGHT LINE from Seneca Falls to suffrage?",correct:"No. The movement was fractured by race, class, and strategy — discontinuous, contested, and intersectionally divided.",wrong:["Yes — Seneca Falls directly caused suffrage through continuous activism","Yes — Stanton's leadership created an unbroken thread of progress","Yes — the movement was unified and only faced external opposition"]},
+  {cat:"Amendments",q:"What did the 14th AMENDMENT (1868) do regarding women?",correct:"It granted citizenship and equal protection but introduced 'male' into the Constitution in Section 2, explicitly excluding women from its suffrage protections.",wrong:["It granted women the right to vote in federal elections","It gave women the right to own property after marriage","It granted women the right to serve on juries"]},
+  {cat:"Amendments",q:"What did the 15th AMENDMENT (1870) establish?",correct:"It prohibited denial of the vote based on race, color, or previous servitude — enfranchising Black men but not women of any race.",wrong:["It granted voting rights to all citizens regardless of sex","It abolished slavery throughout the United States","It guaranteed women equal pay in government employment"]},
+  {cat:"Campbell",q:"What does Campbell mean when she says GENDER AND GENRE are both socially constructed?",correct:"Neither gender nor rhetorical forms are natural or fixed — both emerge from social practices and power relations.",wrong:["Women should avoid all traditional rhetorical genres","Biology determines both gender identity and rhetorical ability","Genre and gender are biologically determined and unchangeable"]},
+  {cat:"Campbell",q:"What are the characteristics of FEMININE STYLE? (Campbell)",correct:"Personal tone and anecdote; inductive structure; audience as co-creators; emphasis on relationships and empathy; appeals to experience over authority.",wrong:["Formal argumentation, abstract logic, and appeals to authority","Aggressive confrontation, legal argument, and public debate","Silence, submission, and speaking only through published pamphlets"]},
+  {cat:"Campbell",q:"What does Joan Scott mean when she says GENDER IS A CATEGORY OF AND FOR ANALYSIS?",correct:"Gender is both a lens historians use AND a category societies deploy to justify hierarchies — it's analytical AND ideological simultaneously.",wrong:["Gender is purely biological and should be analyzed as such","Gender analysis replaces all other forms of historical analysis","Gender is only relevant in women's history, not general history"]},
+  {cat:"Scholars",q:"What is REBECCA TRAISTER's thesis in All the Single Ladies?",correct:"Single women have historically been and remain a powerful social, economic, and political force — singlehood is a site of power, not failure.",wrong:["Marriage is the most effective path to women's political power","Single women are more likely to be economically disadvantaged","Women's rights movements have always been led by married women"]},
+  {cat:"Scholars",q:"What are the main PROBLEMS WITH THE WAVE METAPHOR for feminist history?",correct:"It implies feminism disappears between waves, privileges white women, erases women of color's continuous work, and suggests false linear progress.",wrong:["It is mathematically imprecise","It doesn't account for male allies","It is too violent a metaphor"]},
+  {cat:"Core Concepts",q:"What is PATRIARCHY?",correct:"A social system in which men hold primary power across political, economic, social, and familial institutions — structural and systemic, not just individual sexism.",wrong:["A type of ancient government ruled by elders","A belief system that women are inferior to men, held only by extremists","A legal doctrine requiring male heirs to inherit family property"]},
+  {cat:"Rhetoric",q:"How did abolition/suffrage rhetors use their BODIES rhetorically?",correct:"Standing before promiscuous audiences claimed public space; Truth bared her arm as evidence against stereotypes; petition-gathering was embodied political labor.",wrong:["They used elaborate costumes to disguise their gender","They physically chained themselves to government buildings","They performed theatrical plays to avoid direct public speaking"]},
+  {cat:"History",q:"What is the relationship between ABOLITION and SUFFRAGE?",correct:"Women came to feminism through abolitionism, but the movements split bitterly over the 14th and 15th Amendments — revealing racial fault lines.",wrong:["Abolition and suffrage were always entirely separate movements","Suffrage predates abolition","All suffragists fully supported Black voting rights without conflict"]},
+  {cat:"Key Figures",q:"How does HARPER account for a multiplicity of audiences?",correct:"Harper calibrated appeals to simultaneously address white abolitionists, free Black Northerners, and others — making intersectionality a rhetorical strategy.",wrong:["Harper wrote only for Black women, refusing to address white audiences","Harper used different pseudonyms for different audiences","Harper believed rhetoric should target only the most powerful audience"]},
+  {cat:"History",q:"How were women's rights CONVENTIONS rhetorical acts?",correct:"By assembling publicly, women enacted their claim to citizenship — the gathering, resolutions, speeches, and press coverage all constituted a movement.",wrong:["Conventions were purely legal proceedings","They became rhetorical only when published as pamphlets","They were rhetorical only because of their elaborate persuasive speeches"]},
+  {cat:"Amendments",q:"What did the 19th AMENDMENT (1920) establish and what were its limitations?",correct:"It prohibited denial of the vote based on sex, but enforcement was weak — Black women in the South faced continued disenfranchisement until the Voting Rights Act (1965).",wrong:["It granted full and equal voting rights to all women without limitation","It granted women the right to run for federal office but not to vote","It applied only to white women"]},
+  {cat:"Scholars",q:"How does DICKER define the waves of feminist activism?",correct:"Dicker uses the wave metaphor but acknowledges it implies neat breaks, centers white mainstream feminism, and obscures continuity and diversity.",wrong:["Dicker rejects the wave metaphor entirely and uses a 'seasons' metaphor","Dicker argues the wave metaphor is perfectly accurate","Dicker claims there are only two waves: pre- and post-suffrage"]},
+  {cat:"History",q:"Summarize women's rights BEFORE THE CIVIL WAR",correct:"Under coverture, women had no legal existence separate from husbands: no voting, no property after marriage, no custody, no contracts. Free Black women faced compounded race and gender oppression.",wrong:["Women had full legal rights but lacked social acceptance","Women could vote in local elections but not federal ones","Women had property rights but lacked the right to divorce"]},
+];
+
+// ══════════════════════════════════════════════
+//  ROUND CONFIG
+// ══════════════════════════════════════════════
+const ROUNDS = [
+  {name:"SCHOLAR QUALIFIER",sub:"Everyone plays — earn points for correct answers!",qs:5,timer:25,pts:100,eliminate:false,eliminateCount:0},
+  {name:"SUDDEN DEATH",sub:"Bottom 5 players are eliminated after this round!",qs:4,timer:20,pts:200,eliminate:true,eliminateCount:5},
+  {name:"FINAL COUNTDOWN",sub:"Bottom 5 more eliminated — only 10 remain!",qs:4,timer:15,pts:300,eliminate:true,eliminateCount:5},
+  {name:"SEMIFINAL SHOWDOWN",sub:"5 more eliminated — only 5 scholars remain!",qs:3,timer:12,pts:500,eliminate:true,eliminateCount:5},
+  {name:"CHAMPIONSHIP ROUND",sub:"Only 5 players left! One will be crowned Feminist Scholar!",qs:4,timer:10,pts:1000,eliminate:false,eliminateCount:0},
+];
+
+// ══════════════════════════════════════════════
+//  STATE
+// ══════════════════════════════════════════════
+let players = [];
+let gameDeck = [];
+let roundIdx = 0, qInRound = 0, globalQIdx = 0;
+let revealed = false;
+let timerInterval = null, timerSec = 25;
+let currentOptions = [];
+let pendingPlayerAnswers = {}; // playerId -> {correct: bool, time: ms, pts: num}
+let questionStartTime = 0;
+
+const DEFAULT_NAMES = ["Alex","Bailey","Cameron","Dana","Ellis","Finley","Harper","Indie","Jordan","Kennedy","Lennox","Morgan","Noel","Oakley","Parker","Quinn","Riley","Sage","Taylor","Wren"];
+
+// ══════════════════════════════════════════════
+//  SETUP
+// ══════════════════════════════════════════════
+(function buildSetup(){
+  const grid = document.getElementById('player-grid');
+  for(let i=0;i<20;i++){
+    const wrap = document.createElement('div');
+    wrap.innerHTML = `<div class="player-num">PLAYER ${i+1}</div><input class="player-input" type="text" placeholder="${DEFAULT_NAMES[i]}" maxlength="14" />`;
+    grid.appendChild(wrap);
+  }
+  // stars
+  const s = document.getElementById('stars');
+  for(let i=0;i<100;i++){
+    const el=document.createElement('div');el.className='star';
+    const sz=Math.random()*2.5+0.5;
+    el.style.cssText=`width:${sz}px;height:${sz}px;left:${Math.random()*100}%;top:${Math.random()*100}%;background:rgba(255,${200+Math.random()*55|0},${100+Math.random()*155|0},.8);--d:${2+Math.random()*4}s;--dl:${Math.random()*4}s`;
+    s.appendChild(el);
+  }
+})();
+
+function startGame(){
+  const inputs = document.querySelectorAll('.player-input');
+  players = Array.from(inputs).map((inp,i)=>({
+    id:i,
+    name: inp.value.trim() || DEFAULT_NAMES[i],
+    score:0, streak:0, maxStreak:0,
+    correctCount:0, eliminated:false,
+    roundPoints:0
+  }));
+
+  gameDeck = shuffle([...ALL_QUESTIONS]);
+
+  document.getElementById('screen-setup').style.display='none';
+  document.getElementById('screen-game').style.display='flex';
+
+  showRoundSplash(0, [], ()=>{
+    loadQuestion();
+  });
+}
+
+// ══════════════════════════════════════════════
+//  ROUND SPLASH
+// ══════════════════════════════════════════════
+function showRoundSplash(rIdx, eliminated, cb){
+  const r = ROUNDS[rIdx];
+  const splash = document.getElementById('round-splash');
+  document.getElementById('rs-round-label').textContent = `ROUND ${rIdx+1} OF ${ROUNDS.length}`;
+  document.getElementById('rs-title').textContent = r.name;
+  document.getElementById('rs-sub').textContent = r.sub;
+
+  const elimDiv = document.getElementById('rs-elim');
+  elimDiv.innerHTML = '';
+  if(eliminated.length>0){
+    const hdr = document.createElement('div');
+    hdr.style.cssText='font-size:.75rem;color:var(--muted);margin-bottom:6px;letter-spacing:.08em;text-transform:uppercase;';
+    hdr.textContent='ELIMINATED THIS ROUND:';
+    elimDiv.appendChild(hdr);
+    eliminated.forEach((p,i)=>{
+      const tag = document.createElement('div');
+      tag.className='rs-elim-tag';
+      tag.style.animationDelay=`${i*0.1}s`;
+      tag.textContent=`😢 ${p.name} — ${p.score.toLocaleString()} pts`;
+      elimDiv.appendChild(tag);
+    });
+  }
+
+  splash.style.display='flex';
+  splash._cb = cb;
+}
+
+function dismissSplash(){
+  document.getElementById('round-splash').style.display='none';
+  document.getElementById('round-splash')._cb && document.getElementById('round-splash')._cb();
+}
+
+// ══════════════════════════════════════════════
+//  LOAD QUESTION
+// ══════════════════════════════════════════════
+function loadQuestion(){
+  const r = ROUNDS[roundIdx];
+  revealed = false;
+  pendingPlayerAnswers = {};
+  questionStartTime = Date.now();
+
+  const q = gameDeck[globalQIdx % gameDeck.length];
+  globalQIdx++;
+
+  // Build shuffled options
+  currentOptions = shuffle([{text:q.correct,correct:true},...q.wrong.map(w=>({text:w,correct:false}))]);
+
+  // Update header
+  document.getElementById('tb-round').textContent = `ROUND ${roundIdx+1}`;
+  document.getElementById('tb-q').textContent = `Q${qInRound+1} of ${r.qs} this round`;
+  document.getElementById('q-round-label').textContent = `ROUND ${roundIdx+1} — ${r.name}`;
+  document.getElementById('q-prog-fill').style.width = `${(globalQIdx/(ROUNDS.reduce((a,r)=>a+r.qs,0)))*100}%`;
+
+  // Question
+  document.getElementById('q-cat').textContent = q.cat;
+  document.getElementById('q-text').textContent = q.q;
+
+  // Options
+  const og = document.getElementById('options-grid');
+  og.innerHTML='';
+  const ltrs=['A','B','C','D'];
+  currentOptions.forEach((opt,i)=>{
+    const btn=document.createElement('button');
+    btn.className='opt';
+    btn.dataset.correct=opt.correct;
+    btn.innerHTML=`<span class="opt-ltr">${ltrs[i]}</span><span>${opt.text}</span>`;
+    btn.disabled=true; // host-controlled, not player-clickable here
+    og.appendChild(btn);
+  });
+
+  // Hide reveal box
+  document.getElementById('reveal-box').style.display='none';
+
+  // Buttons
+  document.getElementById('btn-row').innerHTML=`<button class="stage-btn btn-reveal" onclick="revealAnswer()">REVEAL ANSWER</button>`;
+
+  // Build buzzer grid
+  buildBuzzers();
+  updateLeaderboard();
+  resetPlayerAnswers();
+  startTimer(r.timer);
+}
+
+function resetPlayerAnswers(){
+  players.forEach(p=>{
+    const bz = document.getElementById('bz-'+p.id);
+    if(!bz)return;
+    if(!p.eliminated){
+      bz.className='buzzer';
+      if(p.streak>=3) bz.classList.add('streak-fire');
+    }
+    renderBuzzerInner(bz,p);
+  });
+}
+
+// ══════════════════════════════════════════════
+//  TIMER
+// ══════════════════════════════════════════════
+function startTimer(sec){
+  clearInterval(timerInterval);
+  timerSec = sec;
+  const circ = 163.4;
+  updateTimerUI(sec, circ, sec);
+  timerInterval = setInterval(()=>{
+    timerSec--;
+    updateTimerUI(timerSec, circ, sec);
+    if(timerSec<=0){ clearInterval(timerInterval); timerExpired(); }
+  },1000);
+}
+
+function updateTimerUI(cur, circ, max){
+  const arc = document.getElementById('timer-arc');
+  const num = document.getElementById('timer-num');
+  const frac = cur/max;
+  arc.style.strokeDashoffset = circ*(1-frac);
+  arc.style.stroke = cur>10?'var(--gold)':cur>5?'var(--gold2)':'var(--red)';
+  num.style.color = cur<=5?'var(--red)':'var(--gold)';
+  num.textContent = Math.max(0,cur);
+}
+
+function timerExpired(){
+  toast('⏱ TIME\'S UP! Revealing answer...');
+  setTimeout(()=>revealAnswer(),700);
+}
+
+// ══════════════════════════════════════════════
+//  REVEAL ANSWER
+// ══════════════════════════════════════════════
+function revealAnswer(){
+  if(revealed)return;
+  revealed=true;
+  clearInterval(timerInterval);
+
+  const q = gameDeck[(globalQIdx-1) % gameDeck.length];
+  document.querySelectorAll('.opt').forEach(btn=>{
+    if(btn.dataset.correct==='true') btn.classList.add('correct');
+  });
+  const rb = document.getElementById('reveal-box');
+  rb.textContent='✓ '+q.correct;
+  rb.style.display='block';
+
+  document.getElementById('btn-row').innerHTML=`
+    <button class="stage-btn btn-reveal" onclick="openScoreAll()" style="border-color:var(--hot);color:var(--hot)">📋 SCORE ALL PLAYERS</button>
+    <button class="stage-btn btn-next" onclick="nextQuestion()">NEXT QUESTION →</button>`;
+}
+
+// ══════════════════════════════════════════════
+//  PLAYER BUZZER
+// ══════════════════════════════════════════════
+function buildBuzzers(){
+  const grid=document.getElementById('buzzer-grid');
+  grid.innerHTML='';
+  const activePlayers=players.filter(p=>!p.eliminated);
+  activePlayers.forEach(p=>{
+    const bz=document.createElement('button');
+    bz.className='buzzer'+(p.streak>=3?' streak-fire':'');
+    bz.id='bz-'+p.id;
+    renderBuzzerInner(bz,p);
+    bz.onclick=()=>openPlayerAnswer(p.id);
+    grid.appendChild(bz);
+  });
+}
+
+function renderBuzzerInner(el,p){
+  el.innerHTML=`
+    <div class="buzzer-name">${p.name}</div>
+    <div class="buzzer-pts">${p.score.toLocaleString()} pts</div>
+    ${p.streak>=2?`<div class="buzzer-streak">🔥 ${p.streak} streak</div>`:''}
+    <div class="buzzer-status" id="bz-status-${p.id}"></div>`;
+}
+
+function openPlayerAnswer(pid){
+  if(!revealed){toast('Reveal the answer first!');return;}
+  const p=players[pid];
+  if(p.eliminated||pendingPlayerAnswers[pid]!==undefined)return;
+
+  document.getElementById('ov-p-title').textContent=p.name.toUpperCase()+"'S ANSWER";
+  document.getElementById('ov-p-name').textContent='What did '+p.name+' answer?';
+
+  const ltrs=['A','B','C','D'];
+  const grid=document.getElementById('ov-answer-grid');
+  grid.innerHTML='';
+  currentOptions.forEach((opt,i)=>{
+    const btn=document.createElement('button');
+    btn.className='ap-btn';
+    btn.innerHTML=`<span class="ap-ltr">${ltrs[i]}</span><span>${opt.text.substring(0,90)}${opt.text.length>90?'…':''}</span>`;
+    btn.onclick=()=>recordPlayerAnswer(pid, opt.correct);
+    grid.appendChild(btn);
+  });
+
+  document.getElementById('ov-player').style.display='flex';
+}
+
+function recordPlayerAnswer(pid, isCorrect){
+  closeOv('ov-player');
+  const r=ROUNDS[roundIdx];
+  const p=players[pid];
+  const elapsed=(Date.now()-questionStartTime)/1000;
+  const speedBonus=Math.max(0,Math.round((r.timer-elapsed)/r.timer*50));
+
+  if(isCorrect){
+    p.streak++;
+    if(p.streak>p.maxStreak)p.maxStreak=p.streak;
+    const streakBonus=p.streak>=3?Math.floor(r.pts*0.25):p.streak>=2?Math.floor(r.pts*0.1):0;
+    const total=r.pts+speedBonus+streakBonus;
+    p.score+=total;
+    p.correctCount++;
+    p.roundPoints+=total;
+    pendingPlayerAnswers[pid]={correct:true,pts:total};
+
+    const bz=document.getElementById('bz-'+p.id);
+    if(bz){
+      bz.className='buzzer answered-correct'+(p.streak>=3?' streak-fire':'');
+      bz.innerHTML=`<div class="buzzer-name">${p.name}</div><div class="buzzer-pts">✓ +${total}</div>${p.streak>=3?'<div class="buzzer-streak">🔥'+p.streak+' streak!</div>':''}`;
+      showScorePopup(bz,'+'+total);
+    }
+    toast(`✅ ${p.name} CORRECT! +${total} pts${streakBonus>0?' 🔥 STREAK BONUS!':''}`,2000);
+  } else {
+    p.streak=0;
+    pendingPlayerAnswers[pid]={correct:false,pts:0};
+    const bz=document.getElementById('bz-'+p.id);
+    if(bz){
+      bz.className='buzzer answered-wrong';
+      bz.innerHTML=`<div class="buzzer-name">${p.name}</div><div class="buzzer-pts" style="color:var(--red)">✗ Wrong</div>`;
+    }
+    toast(`❌ ${p.name} incorrect!`,1500);
+  }
+  updateLeaderboard();
+}
+
+function showScorePopup(el,text){
+  const pop=document.createElement('div');
+  pop.style.cssText=`position:absolute;top:-8px;right:-4px;font-family:'Bebas Neue';font-size:1rem;color:var(--green);pointer-events:none;z-index:20;animation:scoreFloat .9s forwards;white-space:nowrap;`;
+  pop.textContent=text;
+  el.style.position='relative';
+  el.appendChild(pop);
+  const style=document.createElement('style');
+  style.textContent='@keyframes scoreFloat{0%{opacity:1;transform:translateY(0)}100%{opacity:0;transform:translateY(-30px)}}';
+  document.head.appendChild(style);
+  setTimeout(()=>pop.remove(),1000);
+}
+
+// ══════════════════════════════════════════════
+//  SCORE ALL (batch)
+// ══════════════════════════════════════════════
+function openScoreAll(){
+  // For each un-scored active player, prompt in sequence
+  const unscoredPlayers = players.filter(p=>!p.eliminated && pendingPlayerAnswers[p.id]===undefined);
+  if(unscoredPlayers.length===0){toast('All players scored!');return;}
+  scoreNextPlayer(unscoredPlayers, 0);
+}
+function scoreNextPlayer(list,idx){
+  if(idx>=list.length)return;
+  const p=list[idx];
+  openPlayerAnswerWithCallback(p.id,()=>scoreNextPlayer(list,idx+1));
+}
+function openPlayerAnswerWithCallback(pid,cb){
+  if(!revealed)return;
+  const p=players[pid];
+  document.getElementById('ov-p-title').textContent=p.name.toUpperCase()+"'S ANSWER";
+  document.getElementById('ov-p-name').textContent='What did '+p.name+' answer?';
+  const ltrs=['A','B','C','D'];
+  const grid=document.getElementById('ov-answer-grid');
+  grid.innerHTML='';
+  currentOptions.forEach((opt,i)=>{
+    const btn=document.createElement('button');
+    btn.className='ap-btn';
+    btn.innerHTML=`<span class="ap-ltr">${ltrs[i]}</span><span>${opt.text.substring(0,90)}${opt.text.length>90?'…':''}</span>`;
+    btn.onclick=()=>{recordPlayerAnswer(pid,opt.correct);closeOv('ov-player');setTimeout(cb,200);};
+    grid.appendChild(btn);
+  });
+  // Also add "skip" button
+  const skip=document.createElement('button');
+  skip.className='ov-btn danger';skip.style.cssText='font-size:.9rem;padding:8px 18px;margin-top:6px;';
+  skip.textContent='SKIP (did not answer)';
+  skip.onclick=()=>{pendingPlayerAnswers[pid]={correct:false,pts:0};closeOv('ov-player');setTimeout(cb,100);};
+  grid.appendChild(skip);
+  document.getElementById('ov-player').style.display='flex';
+}
+
+// ══════════════════════════════════════════════
+//  NEXT QUESTION / ROUND
+// ══════════════════════════════════════════════
+function nextQuestion(){
+  qInRound++;
+  const r=ROUNDS[roundIdx];
+  if(qInRound>=r.qs){
+    // End of round
+    endRound();
+  } else {
+    loadQuestion();
+  }
+}
+
+function endRound(){
+  const r=ROUNDS[roundIdx];
+  // Reset round points
+  players.forEach(p=>p.roundPoints=0);
+
+  let eliminated=[];
+  if(r.eliminate && r.eliminateCount>0){
+    const active=players.filter(p=>!p.eliminated).sort((a,b)=>a.score-b.score);
+    const toElim=active.slice(0,Math.min(r.eliminateCount,active.length-1));
+    toElim.forEach(p=>{p.eliminated=true;});
+    eliminated=toElim;
+  }
+
+  roundIdx++;
+  qInRound=0;
+
+  if(roundIdx>=ROUNDS.length){
+    showFinal();return;
+  }
+
+  showRoundSplash(roundIdx, eliminated, ()=>loadQuestion());
+}
+
+// ══════════════════════════════════════════════
+//  LEADERBOARD
+// ══════════════════════════════════════════════
+function updateLeaderboard(){
+  const sorted=[...players].sort((a,b)=>b.score-a.score);
+  const list=document.getElementById('lb-list');
+  list.innerHTML='';
+  sorted.forEach((p,i)=>{
+    const row=document.createElement('div');
+    row.className='lb-row'+(p.eliminated?' lb-out':i===0?' lb-top1':i===1?' lb-top2':i===2?' lb-top3':'');
+    const rankIcons=['🥇','🥈','🥉'];
+    const rankClass=['gold','silver','bronze'];
+    row.innerHTML=`
+      <span class="lb-rank ${i<3&&!p.eliminated?rankClass[i]:''}">${p.eliminated?'💀':i<3?rankIcons[i]:i+1}</span>
+      <span class="lb-name">${p.name}</span>
+      ${p.streak>=2&&!p.eliminated?`<span class="lb-streak-icon">🔥</span>`:''}
+      ${p.eliminated?'<span class="lb-eliminated-tag">OUT</span>':''}
+      <span class="lb-score">${p.score.toLocaleString()}</span>`;
+    list.appendChild(row);
+  });
+}
+
+// ══════════════════════════════════════════════
+//  FINAL SCREEN
+// ══════════════════════════════════════════════
+function showFinal(){
+  document.getElementById('screen-game').style.display='none';
+  const fs=document.getElementById('screen-final');
+  fs.style.display='flex';
+
+  const sorted=[...players].filter(p=>!p.eliminated).sort((a,b)=>b.score-a.score);
+  const allSorted=[...players].sort((a,b)=>b.score-a.score);
+
+  document.getElementById('final-winner-name').textContent=allSorted[0].name;
+  document.getElementById('final-winner-score').textContent=allSorted[0].score.toLocaleString()+' points';
+
+  const podium=document.getElementById('final-podium');
+  const top3=allSorted.slice(0,3);
+  const order=[1,0,2]; // p2, p1, p3 for visual height
+  podium.innerHTML='';
+  order.forEach(i=>{
+    if(!top3[i])return;
+    const p=top3[i];
+    const medals=['🥇','🥈','🥉'];
+    const cls=['p1','p2','p3'];
+    const slot=document.createElement('div');
+    slot.className='podium-slot '+cls[i];
+    slot.innerHTML=`<div class="podium-rank">${medals[i]}</div><div class="podium-name">${p.name}</div><div class="podium-score">${p.score.toLocaleString()}</div>`;
+    podium.appendChild(slot);
+  });
+
+  launchConfetti();
+}
+
+// ══════════════════════════════════════════════
+//  UTILS
+// ══════════════════════════════════════════════
+function shuffle(arr){return[...arr].sort(()=>Math.random()-.5)}
+function closeOv(id){document.getElementById(id).style.display='none';}
+function toast(msg,dur=2000){
+  const t=document.getElementById('toast');
+  t.textContent=msg;t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),dur);
+}
+function launchConfetti(){
+  const colors=['#FFD700','#FF2D78','#00F5FF','#fff','#B44FFF','#00FF88'];
+  for(let i=0;i<100;i++){
+    const d=document.createElement('div');
+    const sz=Math.random()*10+4;
+    d.style.cssText=`position:fixed;width:${sz}px;height:${sz}px;background:${colors[i%colors.length]};top:-20px;left:${Math.random()*100}%;border-radius:${Math.random()>.5?'50%':'2px'};z-index:9997;animation:fall ${1.5+Math.random()*2.5}s ${Math.random()*2.5}s linear forwards;`;
+    document.body.appendChild(d);
+    setTimeout(()=>d.remove(),5000);
+  }
+}
+</script>
+</body>
+</html>
